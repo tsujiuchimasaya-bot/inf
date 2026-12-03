@@ -1,0 +1,78 @@
+name: Update Flu Data and Deploy Pages
+
+on:
+  schedule:
+    # 金曜 16:00 JST (UTC 07:00)
+    - cron: '0 7 * * 5'
+    # 土曜 09:00 JST (UTC 00:00) ※金曜公表遅延時のリカバリ用
+    - cron: '0 0 * * 6'
+  workflow_dispatch: # 手動実行ボタンを有効化
+  push:
+    branches:
+      - main
+    paths:
+      - 'docs/index.html'
+      - 'scripts/**'
+      - '.github/workflows/update-flu-data.yml'
+
+permissions:
+  contents: write   # docs/data.json の自動コミット用
+  pages: write      # GitHub Pages 公開用
+  id-token: write   # GitHub Pages OIDC認証用
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Fetch JIHS CSV and build data.json
+        env:
+          # JIHSのIDWR速報データ一覧ページのURL（年次変更時はここを更新）
+          JIHS_INDEX_URL: "https://id-info.jihs.go.jp/surveillance/idwr/rapid/"
+        run: python scripts/fetch_flu_data.py
+
+      - name: Commit updated data.json if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet docs/data.json 2>/dev/null || [ -n "$(git status --porcelain docs/data.json)" ]; then
+            git add docs/data.json
+            git commit -m "chore: update influenza data ($(date +'%Y-%m-%d'))"
+            git push
+          else
+            echo "No data changes detected."
+          fi
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: 'docs'
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
