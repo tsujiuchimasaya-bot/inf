@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>インフルエンザ流行指数（定点当たり報告数）前年比較</title>
+  <title>インフルエンザ・新型コロナ 流行指数（定点当たり報告数）</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
   <style>
@@ -13,79 +13,119 @@
       --text: #1f2328;
       --muted: #59636e;
       --border: #d0d7de;
-      --primary: #0969da;
+      --flu: #0969da;
+      --covid: #0d9488;
+      --both: #4f46e5;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 24px;
+      padding: 20px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", sans-serif;
       background: var(--bg);
       color: var(--text);
     }
     .container { max-width: 1080px; margin: 0 auto; }
-    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 16px; }
-    h1 { font-size: 1.4rem; margin: 0; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between;
+      align-items: baseline; gap: 10px; margin-bottom: 14px;
+    }
+    h1 { font-size: 1.35rem; margin: 0; }
     .updated { font-size: 0.85rem; color: var(--muted); }
+
+    .view-tabs {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;
+    }
+    .view-btn {
+      padding: 9px 16px; font-size: 0.95rem; font-weight: 600;
+      border: 1px solid var(--border); border-radius: 8px;
+      background: var(--card); color: var(--text); cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .view-btn.active[data-view="flu"]   { background: var(--flu);   color: #fff; border-color: var(--flu); }
+    .view-btn.active[data-view="covid"] { background: var(--covid); color: #fff; border-color: var(--covid); }
+    .view-btn.active[data-view="both"]  { background: var(--both);  color: #fff; border-color: var(--both); }
+
     .controls {
       display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
-      background: var(--card); padding: 14px 16px; border: 1px solid var(--border);
-      border-radius: 10px; margin-bottom: 16px;
+      background: var(--card); padding: 12px 16px; border: 1px solid var(--border);
+      border-radius: 10px; margin-bottom: 14px;
     }
-    select, button {
-      padding: 8px 12px; font-size: 0.95rem; border: 1px solid var(--border);
+    select, .mode-btn {
+      padding: 7px 12px; font-size: 0.92rem; border: 1px solid var(--border);
       border-radius: 6px; background: #fff; cursor: pointer;
     }
-    button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .mode-group { margin-left: auto; display: flex; flex-wrap: wrap; gap: 6px; }
+    .mode-btn.active { background: #24292f; color: #fff; border-color: #24292f; }
+
+    .kpis {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px; margin-bottom: 14px;
+    }
     .kpi {
-      background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px 16px;
     }
     .kpi-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
-    .kpi-val { font-size: 1.6rem; font-weight: 700; }
+    .kpi-val { font-size: 1.55rem; font-weight: 700; line-height: 1.3; }
+    .kpi-sub { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+
     .badge {
-      display: inline-block; font-size: 0.75rem; font-weight: 600;
+      display: inline-block; font-size: 0.72rem; font-weight: 600;
       padding: 2px 8px; border-radius: 999px; margin-left: 8px; vertical-align: middle;
     }
-    .lv-normal { background: #e6f4ea; color: #137333; }
+    .lv-normal   { background: #e6f4ea; color: #137333; }
     .lv-epidemic { background: #fef7e0; color: #b06000; }
-    .lv-caution { background: #fde293; color: #9a3412; }
-    .lv-alert { background: #fad2cf; color: #a50e0e; }
+    .lv-caution  { background: #fde293; color: #9a3412; }
+    .lv-alert    { background: #fad2cf; color: #a50e0e; }
+    .tr-up       { background: #fee2e2; color: #b91c1c; }
+    .tr-down     { background: #dcfce7; color: #15803d; }
+    .tr-flat     { background: #f3f4f6; color: #4b5563; }
+
     .chart-card {
       background: var(--card); border: 1px solid var(--border); border-radius: 10px;
       padding: 18px; height: 460px; position: relative;
     }
-    .note { margin-top: 12px; font-size: 0.82rem; color: var(--muted); line-height: 1.6; }
+    .note { margin-top: 12px; font-size: 0.82rem; color: var(--muted); line-height: 1.65; }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <h1>インフルエンザ 定点当たり報告数（前年比較）</h1>
+      <h1 id="pageTitle">インフルエンザ・新型コロナ 定点当たり報告数</h1>
       <div class="updated" id="updatedAt">データ読み込み中...</div>
     </header>
+
+    <div class="view-tabs" role="tablist">
+      <button class="view-btn active" data-view="flu">インフルエンザ（前年比較）</button>
+      <button class="view-btn" data-view="covid">新型コロナ（前年比較）</button>
+      <button class="view-btn" data-view="both">両方（同時流行比較）</button>
+    </div>
 
     <div class="controls">
       <label for="prefSelect">地域：</label>
       <select id="prefSelect"></select>
-      <div style="margin-left:auto; display:flex; gap:8px;">
-        <button id="btnSeason" class="active">流行シーズン（第36週〜翌第20週）</button>
-        <button id="btnCalendar">暦年（第1週〜第52週）</button>
+      <div class="mode-group">
+        <button class="mode-btn active" data-mode="season">流行シーズン（第36週〜翌第20週）</button>
+        <button class="mode-btn" data-mode="calendar">暦年（第1週〜第52週）</button>
       </div>
     </div>
 
     <div class="kpis">
       <div class="kpi">
-        <div class="kpi-label" id="kpiLatestLabel">最新週 定点当たり報告数</div>
-        <div class="kpi-val" id="kpiLatest">-</div>
+        <div class="kpi-label" id="kpi1Label">-</div>
+        <div class="kpi-val" id="kpi1Val">-</div>
+        <div class="kpi-sub" id="kpi1Sub"></div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">前週比</div>
-        <div class="kpi-val" id="kpiWoW">-</div>
+        <div class="kpi-label" id="kpi2Label">-</div>
+        <div class="kpi-val" id="kpi2Val">-</div>
+        <div class="kpi-sub" id="kpi2Sub"></div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">前年同週比</div>
-        <div class="kpi-val" id="kpiYoY">-</div>
+        <div class="kpi-label" id="kpi3Label">-</div>
+        <div class="kpi-val" id="kpi3Val">-</div>
+        <div class="kpi-sub" id="kpi3Sub"></div>
       </div>
     </div>
 
@@ -99,9 +139,21 @@
   <script>
     let rawData = null;
     let chart = null;
-    let mode = "season"; // "season" | "calendar"
+    let currentView = "flu";   // "flu" | "covid" | "both"
+    let currentMode = "season"; // "season" | "calendar"
 
-    function getLevelBadge(val) {
+    function getDiseaseSeries(disease, pref) {
+      // 新形式（v2）と旧形式（v1）の両方にフォールバック対応
+      if (rawData.diseases && rawData.diseases[disease]) {
+        return rawData.diseases[disease][pref] || {};
+      }
+      if (disease === "flu" && rawData.series) {
+        return rawData.series[pref] || {};
+      }
+      return {};
+    }
+
+    function getFluLevelBadge(val) {
       if (val == null) return "";
       if (val >= 30) return '<span class="badge lv-alert">警報レベル (30以上)</span>';
       if (val >= 10) return '<span class="badge lv-caution">注意報レベル (10以上)</span>';
@@ -109,36 +161,56 @@
       return '<span class="badge lv-normal">平常 (1未満)</span>';
     }
 
-    function formatDiff(diff) {
-      if (diff == null) return "-";
+    function getTrendBadge(cur, prev) {
+      if (cur == null || prev == null) return "";
+      const diff = cur - prev;
+      if (diff >= 0.05) return '<span class="badge tr-up">前週より増加</span>';
+      if (diff <= -0.05) return '<span class="badge tr-down">前週より減少</span>';
+      return '<span class="badge tr-flat">前週並み</span>';
+    }
+
+    function formatVal(val) {
+      return val != null ? val.toFixed(2) : "-";
+    }
+
+    function formatDiff(cur, base) {
+      if (cur == null || base == null) return "-";
+      const diff = cur - base;
       const sign = diff > 0 ? "+" : "";
       return `${sign}${diff.toFixed(2)}`;
     }
 
-    function buildSeries(pref) {
+    function getWeekVal(series, year, week) {
+      return series[String(year)]?.[String(week)] ?? null;
+    }
+
+    function getPrevWeekVal(series, curYear, latestW) {
+      if (!latestW) return null;
+      if (latestW > 1) return getWeekVal(series, curYear, latestW - 1);
+      return getWeekVal(series, curYear - 1, 52);
+    }
+
+    function buildAxisAndExtractors() {
       const curY = rawData.current_year;
       const prevY = rawData.previous_year;
-      const prefSeries = rawData.series[pref] || {};
+      const latestW = rawData.latest_week || 48;
 
-      if (mode === "calendar") {
+      if (currentMode === "calendar") {
         const weeks = Array.from({ length: 52 }, (_, i) => i + 1);
         return {
           labels: weeks.map(w => `第${w}週`),
           curLabel: `${curY}年`,
           prevLabel: `${prevY}年`,
-          curVals: weeks.map(w => prefSeries[String(curY)]?.[String(w)] ?? null),
-          prevVals: weeks.map(w => prefSeries[String(prevY)]?.[String(w)] ?? null),
-          showBaselineNote: true
+          extractCur: (s) => weeks.map(w => getWeekVal(s, curY, w)),
+          extractPrev: (s) => weeks.map(w => getWeekVal(s, prevY, w)),
+          includes2025W15: (curY === 2025 || (currentView !== "both" && prevY === 2025))
         };
       }
 
-      // 流行シーズン表示：第36週〜52週 + 翌年第1週〜20週
       const seasonWeeks = [
         ...Array.from({ length: 17 }, (_, i) => ({ w: 36 + i, offset: 0 })),
         ...Array.from({ length: 20 }, (_, i) => ({ w: 1 + i, offset: 1 })),
       ];
-      const latestW = rawData.latest_week || 48;
-      // 9月(第36週)以降なら今年開始シーズン、それ以前なら前年開始シーズンを最新とする
       const curSeasonStart = latestW >= 36 ? curY : curY - 1;
       const prevSeasonStart = curSeasonStart - 1;
 
@@ -146,46 +218,159 @@
         labels: seasonWeeks.map(x => `第${x.w}週`),
         curLabel: `${curSeasonStart}/${String(curSeasonStart + 1).slice(-2)}シーズン`,
         prevLabel: `${prevSeasonStart}/${String(prevSeasonStart + 1).slice(-2)}シーズン`,
-        curVals: seasonWeeks.map(x => prefSeries[String(curSeasonStart + x.offset)]?.[String(x.w)] ?? null),
-        prevVals: seasonWeeks.map(x => prefSeries[String(prevSeasonStart + x.offset)]?.[String(x.w)] ?? null),
-        showBaselineNote: false
+        extractCur: (s) => seasonWeeks.map(x => getWeekVal(s, curSeasonStart + x.offset, x.w)),
+        extractPrev: (s) => seasonWeeks.map(x => getWeekVal(s, prevSeasonStart + x.offset, x.w)),
+        includes2025W15: (curSeasonStart + 1 === 2025 || (currentView !== "both" && prevSeasonStart + 1 === 2025))
       };
     }
 
+    function setKpi(num, label, htmlVal, sub = "") {
+      document.getElementById(`kpi${num}Label`).textContent = label;
+      document.getElementById(`kpi${num}Val`).innerHTML = htmlVal;
+      document.getElementById(`kpi${num}Sub`).textContent = sub;
+    }
+
+    function syncUrl(pref) {
+      const params = new URLSearchParams(window.location.search);
+      params.set("pref", pref);
+      params.set("view", currentView);
+      params.set("mode", currentMode);
+      history.replaceState(null, "", `${window.location.pathname}?${params.toString()}`);
+    }
+
+    function updateButtons() {
+      document.querySelectorAll(".view-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.view === currentView);
+      });
+      document.querySelectorAll(".mode-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.mode === currentMode);
+      });
+    }
+
     function render(pref) {
-      const curY = String(rawData.current_year);
-      const prevY = String(rawData.previous_year);
+      updateButtons();
+      syncUrl(pref);
+
+      const curY = rawData.current_year;
+      const prevY = rawData.previous_year;
       const latestW = rawData.latest_week;
-      const prefSeries = rawData.series[pref] || {};
+      const fluS = getDiseaseSeries("flu", pref);
+      const covS = getDiseaseSeries("covid", pref);
 
-      const latestVal = latestW ? prefSeries[curY]?.[String(latestW)] ?? null : null;
-      const prevWeekVal = latestW && latestW > 1 ? prefSeries[curY]?.[String(latestW - 1)] ?? null : null;
-      const lastYearVal = latestW ? prefSeries[prevY]?.[String(latestW)] ?? null : null;
+      const fluLatest = latestW ? getWeekVal(fluS, curY, latestW) : null;
+      const fluPrevW  = getPrevWeekVal(fluS, curY, latestW);
+      const fluLastY  = latestW ? getWeekVal(fluS, prevY, latestW) : null;
 
-      document.getElementById("kpiLatestLabel").textContent =
-        latestW ? `${curY}年 第${latestW}週 定点当たり報告数（${pref}）` : "最新週データなし";
-      document.getElementById("kpiLatest").innerHTML =
-        latestVal != null ? `${latestVal.toFixed(2)}${getLevelBadge(latestVal)}` : "-";
-      document.getElementById("kpiWoW").textContent =
-        latestVal != null && prevWeekVal != null ? formatDiff(latestVal - prevWeekVal) : "-";
-      document.getElementById("kpiYoY").textContent =
-        latestVal != null && lastYearVal != null
-          ? `${formatDiff(latestVal - lastYearVal)}（昨年: ${lastYearVal.toFixed(2)}）`
-          : "-";
+      const covLatest = latestW ? getWeekVal(covS, curY, latestW) : null;
+      const covPrevW  = getPrevWeekVal(covS, curY, latestW);
+      const covLastY  = latestW ? getWeekVal(covS, prevY, latestW) : null;
 
-      const s = buildSeries(pref);
-      const annotations = {
-        cautionLine: {
+      const wkText = latestW ? `${curY}年 第${latestW}週` : "最新週なし";
+
+      // KPIカード更新
+      if (currentView === "flu") {
+        setKpi(1, `${wkText} インフルエンザ（${pref}）`,
+          fluLatest != null ? `${formatVal(fluLatest)}${getFluLevelBadge(fluLatest)}` : "-");
+        setKpi(2, "前週比（インフルエンザ）", formatDiff(fluLatest, fluPrevW),
+          fluPrevW != null ? `前週: ${formatVal(fluPrevW)}` : "");
+        setKpi(3, "前年同週比（インフルエンザ）", formatDiff(fluLatest, fluLastY),
+          fluLastY != null ? `昨年同週: ${formatVal(fluLastY)}` : "");
+      } else if (currentView === "covid") {
+        setKpi(1, `${wkText} 新型コロナ（${pref}）`,
+          covLatest != null ? `${formatVal(covLatest)}${getTrendBadge(covLatest, covPrevW)}` : "-");
+        setKpi(2, "前週比（新型コロナ）", formatDiff(covLatest, covPrevW),
+          covPrevW != null ? `前週: ${formatVal(covPrevW)}` : "");
+        setKpi(3, "前年同週比（新型コロナ）", formatDiff(covLatest, covLastY),
+          covLastY != null ? `昨年同週: ${formatVal(covLastY)}` : "");
+      } else {
+        setKpi(1, `${wkText} インフルエンザ（${pref}）`,
+          fluLatest != null ? `${formatVal(fluLatest)}${getFluLevelBadge(fluLatest)}` : "-",
+          `前週比: ${formatDiff(fluLatest, fluPrevW)} / 昨年同週: ${formatVal(fluLastY)}`);
+        setKpi(2, `${wkText} 新型コロナ（${pref}）`,
+          covLatest != null ? `${formatVal(covLatest)}${getTrendBadge(covLatest, covPrevW)}` : "-",
+          `前週比: ${formatDiff(covLatest, covPrevW)} / 昨年同週: ${formatVal(covLastY)}`);
+        const sumCur = (fluLatest != null && covLatest != null) ? fluLatest + covLatest : null;
+        const sumPrev = (fluPrevW != null && covPrevW != null) ? fluPrevW + covPrevW : null;
+        setKpi(3, "2疾患合計の定点報告数（目安）",
+          formatVal(sumCur),
+          `前週比: ${formatDiff(sumCur, sumPrev)}`);
+      }
+
+      // グラフデータ構築
+      const axis = buildAxisAndExtractors();
+      let datasets = [];
+      const annotations = {};
+
+      if (currentView === "flu") {
+        datasets = [
+          {
+            label: `インフルエンザ（${axis.curLabel}）`,
+            data: axis.extractCur(fluS),
+            borderColor: "#0969da",
+            backgroundColor: "rgba(9, 105, 218, 0.1)",
+            borderWidth: 2.8, pointRadius: 3, tension: 0.2, spanGaps: true
+          },
+          {
+            label: `インフルエンザ（${axis.prevLabel}）`,
+            data: axis.extractPrev(fluS),
+            borderColor: "#8c959f",
+            borderDash: [5, 5],
+            borderWidth: 2, pointRadius: 2, tension: 0.2, spanGaps: true
+          }
+        ];
+        annotations.cautionLine = {
           type: "line", yMin: 10, yMax: 10, borderColor: "#ea580c", borderWidth: 1.5, borderDash: [6, 4],
           label: { display: true, content: "注意報 (10.0)", position: "end", backgroundColor: "#ea580c", font: { size: 11 } }
-        },
-        alertLine: {
+        };
+        annotations.alertLine = {
           type: "line", yMin: 30, yMax: 30, borderColor: "#dc2626", borderWidth: 1.5, borderDash: [6, 4],
           label: { display: true, content: "警報 (30.0)", position: "end", backgroundColor: "#dc2626", font: { size: 11 } }
-        }
-      };
+        };
+      } else if (currentView === "covid") {
+        datasets = [
+          {
+            label: `新型コロナ（${axis.curLabel}）`,
+            data: axis.extractCur(covS),
+            borderColor: "#0d9488",
+            backgroundColor: "rgba(13, 148, 136, 0.12)",
+            borderWidth: 2.8, pointRadius: 3, tension: 0.2, spanGaps: true
+          },
+          {
+            label: `新型コロナ（${axis.prevLabel}）`,
+            data: axis.extractPrev(covS),
+            borderColor: "#8c959f",
+            borderDash: [5, 5],
+            borderWidth: 2, pointRadius: 2, tension: 0.2, spanGaps: true
+          }
+        ];
+      } else {
+        datasets = [
+          {
+            label: `インフルエンザ（${axis.curLabel}）`,
+            data: axis.extractCur(fluS),
+            borderColor: "#0969da",
+            backgroundColor: "rgba(9, 105, 218, 0.1)",
+            borderWidth: 2.8, pointRadius: 3, tension: 0.2, spanGaps: true
+          },
+          {
+            label: `新型コロナ（${axis.curLabel}）`,
+            data: axis.extractCur(covS),
+            borderColor: "#0d9488",
+            backgroundColor: "rgba(13, 148, 136, 0.12)",
+            borderWidth: 2.8, pointRadius: 3, tension: 0.2, spanGaps: true
+          }
+        ];
+        annotations.cautionLine = {
+          type: "line", yMin: 10, yMax: 10, borderColor: "#ea580c", borderWidth: 1.3, borderDash: [6, 4],
+          label: { display: true, content: "インフル注意報 (10.0)", position: "end", backgroundColor: "#ea580c", font: { size: 10 } }
+        };
+        annotations.alertLine = {
+          type: "line", yMin: 30, yMax: 30, borderColor: "#dc2626", borderWidth: 1.3, borderDash: [6, 4],
+          label: { display: true, content: "インフル警報 (30.0)", position: "end", backgroundColor: "#dc2626", font: { size: 10 } }
+        };
+      }
 
-      if (s.showBaselineNote) {
+      if (axis.includes2025W15) {
         annotations.ariLine = {
           type: "line", xMin: "第15週", xMax: "第15週", borderColor: "#6e7781", borderWidth: 1, borderDash: [3, 3],
           label: { display: true, content: "2025年W15 定点基準変更", position: "start", backgroundColor: "#6e7781", font: { size: 10 } }
@@ -195,31 +380,7 @@
       if (chart) chart.destroy();
       chart = new Chart(document.getElementById("fluChart"), {
         type: "line",
-        data: {
-          labels: s.labels,
-          datasets: [
-            {
-              label: s.curLabel,
-              data: s.curVals,
-              borderColor: "#0969da",
-              backgroundColor: "rgba(9, 105, 218, 0.1)",
-              borderWidth: 2.8,
-              pointRadius: 3,
-              tension: 0.2,
-              spanGaps: true
-            },
-            {
-              label: s.prevLabel,
-              data: s.prevVals,
-              borderColor: "#8c959f",
-              borderDash: [5, 5],
-              borderWidth: 2,
-              pointRadius: 2,
-              tension: 0.2,
-              spanGaps: true
-            }
-          ]
-        },
+        data: { labels: axis.labels, datasets },
         options: {
           responsive: true,
           maintainAspectRatio: false,
@@ -232,6 +393,13 @@
           }
         }
       });
+
+      const covidNote = currentView !== "flu"
+        ? " ※新型コロナ（COVID-19）には国が定める統一の注意報・警報基準はありません。"
+        : "";
+      document.getElementById("noteBox").textContent =
+        `出典: 国立健康危機管理研究機構（JIHS）感染症発生動向調査週報（IDWR）速報データ。` +
+        `${rawData.notes?.baseline_change_text || ""}${covidNote}`;
     }
 
     async function init() {
@@ -240,8 +408,6 @@
 
       document.getElementById("updatedAt").textContent =
         rawData.updated_at ? `最終更新: ${rawData.updated_at.replace("T", " ").slice(0, 19)} JST` : "未取得";
-      document.getElementById("noteBox").textContent =
-        `出典: 国立健康危機管理研究機構（JIHS）感染症発生動向調査週報（IDWR）速報データ。${rawData.notes?.baseline_change_text || ""}`;
 
       const select = document.getElementById("prefSelect");
       rawData.prefectures.forEach(p => {
@@ -251,25 +417,38 @@
         select.appendChild(opt);
       });
 
+      // URLパラメータがあれば初期状態に反映
+      const params = new URLSearchParams(window.location.search);
+      const qPref = params.get("pref");
+      const qView = params.get("view");
+      const qMode = params.get("mode");
+      if (qPref && rawData.prefectures.includes(qPref)) select.value = qPref;
+      if (["flu", "covid", "both"].includes(qView)) currentView = qView;
+      if (["season", "calendar"].includes(qMode)) currentMode = qMode;
+
       select.addEventListener("change", () => render(select.value));
-      document.getElementById("btnSeason").addEventListener("click", (e) => {
-        mode = "season";
-        e.target.classList.add("active");
-        document.getElementById("btnCalendar").classList.remove("active");
-        render(select.value);
+
+      document.querySelectorAll(".view-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          currentView = btn.dataset.view;
+          // コロナ単体は通年ピークが見やすい暦年、インフル系はシーズンをデフォルトに切替
+          currentMode = currentView === "covid" ? "calendar" : "season";
+          render(select.value);
+        });
       });
-      document.getElementById("btnCalendar").addEventListener("click", (e) => {
-        mode = "calendar";
-        e.target.classList.add("active");
-        document.getElementById("btnSeason").classList.remove("active");
-        render(select.value);
+
+      document.querySelectorAll(".mode-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          currentMode = btn.dataset.mode;
+          render(select.value);
+        });
       });
 
       render(select.value);
     }
 
     init().catch(err => {
-      document.getElementById("updatedAt").textContent = "データの読み込みに失敗しました（Actionsを初回実行してください）";
+      document.getElementById("updatedAt").textContent = "データの読み込みに失敗しました";
       console.error(err);
     });
   </script>
