@@ -2,10 +2,10 @@ name: Update Flu Data and Deploy Pages
 
 on:
   schedule:
-    # 金曜 16:00 JST (UTC 07:00)
-    - cron: '0 7 * * 5'
-    # 土曜 09:00 JST (UTC 00:00) ※金曜公表遅延時のリカバリ用
-    - cron: '0 0 * * 6'
+    # 火曜 18:00 JST (UTC 09:00) ※JIHS速報CSVの公開当日に取得
+    - cron: '0 9 * * 2'
+    # 水曜 09:00 JST (UTC 00:00) ※火曜公表遅延・祝日のリカバリ用
+    - cron: '0 0 * * 3'  
   workflow_dispatch: # 手動実行ボタンを有効化
   push:
     branches:
